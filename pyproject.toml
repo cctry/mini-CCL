@@ -1,0 +1,35 @@
+[project]
+name = "mini-CCL"
+version = "0.1.0"
+description = "A minimal CUDA library implementing core collective communication primitives."
+requires-python = ">=3.12"
+dependencies = [
+    # Your runtime Python deps here, e.g. "numpy"
+]
+
+[build-system]
+requires = [
+    "scikit-build-core>=0.9",
+    "nanobind>=2.10.2"
+]
+build-backend = "scikit_build_core.build"
+
+[tool.scikit-build]
+# Optional: configure CMake
+cmake.verbose = true
+# If you want stable ABI (for manylinux wheels on CPython 3.12+)
+# nanobind handles this automatically with the flag below
+
+[tool.nanobind]
+
+[dependency-groups]
+dev = [
+    "nanobind>=2.10.2",
+]
+# Optional configs if needed
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.format]

@@ -1,0 +1,34 @@
+# Format code on commit.
+# Install:
+#   python -m pip install pre-commit
+#   pre-commit install
+# Run on all files:
+#   pre-commit run --all-files
+
+exclude: |
+  (?x)^(
+    build/|
+    _skbuild/|
+    dist/|
+    \.venv/|
+    venv/|
+    ENV/|
+    env/
+  )
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.1.15
+    hooks:
+      - id: ruff
+        args: ["--fix"]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v17.0.6
+    hooks:
+      - id: clang-format
+        args: ["-i", "--style=file"]
+        files: \.(c|cc|cpp|cxx|cu|h|hh|hpp|hxx|cuh)$
+
+
