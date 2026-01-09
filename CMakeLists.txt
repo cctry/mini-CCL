@@ -40,7 +40,7 @@ include("${nanobind_CMAKE_DIR}/nanobind-config.cmake")
 file(GLOB_RECURSE CUDA_SOURCES CONFIGURE_DEPENDS "src/*.cu")
 file(GLOB_RECURSE CXX_SOURCES CONFIGURE_DEPENDS "src/*.cc")
 
-nanobind_add_module(__impl_mini_ccl ${CUDA_SOURCES} ${CXX_SOURCES})
-target_link_libraries(__impl_mini_ccl PRIVATE spdlog::spdlog Threads::Threads CUDA::cudart)
+nanobind_add_module(_core ${CUDA_SOURCES} ${CXX_SOURCES})
+target_link_libraries(_core PRIVATE spdlog::spdlog Threads::Threads CUDA::cudart)
 
-install(TARGETS __impl_mini_ccl LIBRARY DESTINATION miniCCL)
+install(TARGETS _core LIBRARY DESTINATION miniCCL)

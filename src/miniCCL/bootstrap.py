@@ -1,11 +1,13 @@
 import asyncio
 import logging
-from miniCCL import __impl_mini_ccl as _impl
+from . import _core as _impl
 
 logger = logging.getLogger(__name__)
 
 BOOTSTRAP_SUCCESS_CODE = b"\x01"
 BOOTSTRAP_FAILURE_CODE = b"\x00"
+
+INIT_INFO_SIZE = _impl.get_init_info_size()
 
 
 class BootstrapServer:
@@ -16,7 +18,8 @@ class BootstrapServer:
         self.port = port
         self.init_info_map: dict[int, bytes] = {}
 
-        self.all_arrived = asyncio.Condition()
+        self.arrived = asyncio.Condition()
+        self.all_arrived = asyncio.Event()
         self.is_success = True
 
     def listen(self) -> None:
@@ -25,51 +28,57 @@ class BootstrapServer:
         except asyncio.TimeoutError:
             raise TimeoutError(f"Bootstrap failed to finish in {self.TIMEOUT} seconds")
         except Exception as e:
-            raise ConnectionError(f"Failed to listen on port {self.port}: {e}")
+            raise RuntimeError(f"Bootstrap failed: {e}")
 
     async def listen_coro(self) -> None:
         server = await asyncio.start_server(self.handle_join, "0.0.0.0", self.port)
-        async with asyncio.timeout(self.TIMEOUT):
-            async with server:
-                await server.serve_forever()
+        try:
+            fut = asyncio.wait_for(self.all_arrived.wait(), timeout=self.TIMEOUT)
+            await fut
+            if not self.is_success:
+                raise RuntimeError("Rank failed to join")
+        finally:
+            server.close()
+            await server.wait_closed()
 
     async def handle_join(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     ):
+        failed_reason: None | str = None
         rank = int.from_bytes(await reader.readexactly(4), "big")
         world_size = int.from_bytes(await reader.readexactly(4), "big")
-        init_info = await reader.read(-1)
+        init_info = await reader.readexactly(INIT_INFO_SIZE)
         if rank >= self.world_size:
             self.is_success = False
-            raise ValueError(f"Received {rank=}, expected rank < {self.world_size}")
+            failed_reason = f"Received {rank=}, expected rank < {self.world_size}"
         if world_size != self.world_size:
-            raise ValueError(
+            self.is_success = False
+            failed_reason = (
                 f"Received {world_size=} from {rank=}, expected {self.world_size}"
             )
         if rank in self.init_info_map:
             self.is_success = False
-            raise ValueError(f"Received {rank=}, expected unique rank")
+            failed_reason = f"Received {rank=}, expected unique rank"
         self.init_info_map[rank] = init_info
-        async with self.all_arrived:
-            if not self.is_success:
-                writer.write(BOOTSTRAP_FAILURE_CODE)
-                await writer.drain()
-                return  # someone else failed, we can't proceed
-            if len(self.init_info_map) == self.world_size:
-                self.all_arrived.notify_all()
-            else:
-                await self.all_arrived.wait()
 
-        if not self.is_success:
-            writer.write(BOOTSTRAP_FAILURE_CODE)
-            await writer.drain()
-            return  # someone else failed, we can't proceed
+        async with self.arrived:
+            self.arrived.notify_all()
+            while len(self.init_info_map) < self.world_size:
+                if not self.is_success:
+                    break
+                await self.arrived.wait()
+        self.all_arrived.set()
 
-        assert len(self.init_info_map) == self.world_size
-        writer.write(BOOTSTRAP_SUCCESS_CODE)
-        for _, init_info in self.init_info_map.items():
-            writer.write(init_info)
+        writer.write(
+            BOOTSTRAP_SUCCESS_CODE if self.is_success else BOOTSTRAP_FAILURE_CODE
+        )
+        if self.is_success:
+            assert len(self.init_info_map) == self.world_size
+            for _, init_info in self.init_info_map.items():
+                writer.write(init_info)
         await writer.drain()
+        if not self.is_success:
+            raise ValueError(failed_reason)
 
 
 class BootstrapClient:
@@ -91,9 +100,7 @@ class BootstrapClient:
             status = await reader.readexactly(1)
             if status != BOOTSTRAP_SUCCESS_CODE:
                 raise ConnectionError("Bootstrap failed")
-            all_init_info = [
-                await reader.readexactly(len(init_info)) for _ in range(self.world_size)
-            ]
+            all_init_info = await reader.readexactly(INIT_INFO_SIZE * self.world_size)
             _impl.finalize_bootstrap(all_init_info)  # TODO: Implement this
 
     def connect(self):
