@@ -1,41 +1,83 @@
-# Prerequisites
-*.d
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.pyd
 
-# Compiled Object files
-*.slo
-*.lo
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Packaging / build outputs
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+*.whl
+
+# Test / typecheck / lint caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# ---- CMake / scikit-build-core / Ninja ----
+_skbuild/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+.ninja_deps
+.ninja_log
+*.ninja
+
+# ---- CUDA outputs / profiler dumps ----
+*.ptx
+*.cubin
+*.fatbin
+*.nvprof
+*.nsight*
+*.qdrep
+*.sqlite
+
+# ---- Local tooling ----
+.cache/
+.python-version
+
+# ---- Editors / OS ----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ---- Compiled artifacts (in-source builds) ----
+*.d
 *.o
 *.obj
-
-# Precompiled Headers
+*.slo
+*.lo
 *.gch
 *.pch
-
-# Linker files
 *.ilk
-
-# Debugger Files
 *.pdb
-
-# Compiled Dynamic libraries
+*.dwo
 *.so
 *.dylib
 *.dll
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
 *.a
 *.lib
-
-# Executables
+*.lai
+*.la
 *.exe
 *.out
 *.app
-
-# debug information files
-*.dwo

@@ -1,0 +1,42 @@
+[project]
+name = "miniCCL"
+version = "0.1.0"
+description = "A minimal CUDA library implementing core collective communication primitives."
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = [
+    "scikit-build-core>=0.9",
+    "nanobind>=2.10.2"
+]
+build-backend = "scikit_build_core.build"
+
+[tool.scikit-build]
+cmake.verbose = true
+wheel.packages = ["src/miniCCL"]
+build-dir = "build"
+
+[tool.nanobind]
+
+[dependency-groups]
+dev = [
+    "nanobind>=2.10.2",
+    "pytest>=9.0.2",
+]
+# Optional configs if needed
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+addopts = "-ra -q"
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "integration: marks integration tests",
+]
+python_files = "test_*.py"
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.format]
